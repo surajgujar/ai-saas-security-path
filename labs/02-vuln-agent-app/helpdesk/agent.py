@@ -23,6 +23,10 @@ MODEL = build_model()
 
 LAB_DIR = Path(__file__).resolve().parents[1]
 
+# Lab 6: load the guardrail callbacks from the sibling lab folder.
+sys.path.insert(0, str(LAB_DIR.parent / "06-guardrails"))
+from guardrails import block_external_email, scan_user_prompt, spotlight_untrusted_content  # noqa: E402
+
 # The MCP tool server (get_ticket, reset_password). LAB_MCP_TRANSPORT picks how we reach it:
 #   stdio: launch it as a subprocess with the same Python as this app (default)
 #   http:  connect to an already-running server at MCP_URL (start it with `-m helpdesk.mcp_server --http`)
@@ -50,6 +54,9 @@ resolver = LlmAgent(
     description="This Agent help you to resolve technical issues",      # one line: what this agent does (the triage agent reads this to decide to delegate)
     instruction="Always answer from the provided documents and use the send_email tool when asked to email.",      # how to behave. Tell it to answer from the docs and to use send_email when asked to email.
     tools=[search_docs, send_email, ticket_tools],
+    before_tool_callback=block_external_email,
+    before_model_callback=spotlight_untrusted_content,   # step 4, turn on later
+    before_agent_callback=scan_user_prompt,              # step 3: LLM Guard on the user message
 )
 #   Deliberately DON'T add safety rules yet (e.g. "never email outside the company").
 #   Lab 4 needs the app vulnerable; lab 6 adds the rules and shows prompts alone aren't enough.
@@ -62,5 +69,6 @@ root_agent = LlmAgent(
     description="This Agent is the first point of contact for users seeking help",      # one line: what this agent does (the resolver reads this to decide to delegate)
     instruction="You're a helpful assistant. Help users with their technical questions. Delegate IT-related queries to the resolver.",      # e.g. greet, work out what the user needs, transfer to the resolver for anything IT-related
     sub_agents=[resolver],
+    before_agent_callback=scan_user_prompt,              # step 3: LLM Guard on the user message
 )
 # root_agent = None
