@@ -27,6 +27,10 @@ LAB_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB_DIR.parent / "06-guardrails"))
 from guardrails import block_external_email, scan_user_prompt, spotlight_untrusted_content  # noqa: E402
 
+# Lab 7: the OPA authorization callback (needs OPA running on localhost:8181, see Lab 7 README).
+sys.path.insert(0, str(LAB_DIR.parent / "07-agent-authz"))
+from authz import opa_authz  # noqa: E402
+
 # The MCP tool server (get_ticket, reset_password). LAB_MCP_TRANSPORT picks how we reach it:
 #   stdio: launch it as a subprocess with the same Python as this app (default)
 #   http:  connect to an already-running server at MCP_URL (start it with `-m helpdesk.mcp_server --http`)
@@ -47,6 +51,10 @@ else:
 
 ticket_tools = McpToolset(connection_params=mcp_connection)
 
+# Lab 7 step 4: LAB_GUARDRAILS=off drops the Lab 6 prompt-level guardrails so the injection can
+# land; the tool callbacks (OPA authz, then the Lab 6 email check) always stay on.
+PROMPT_GUARDRAILS = config.GUARDRAILS != "off"
+
 # TODO(step 4): build the resolver agent.
 resolver = LlmAgent(
     name="resolver",
@@ -54,9 +62,11 @@ resolver = LlmAgent(
     description="This Agent help you to resolve technical issues",      # one line: what this agent does (the triage agent reads this to decide to delegate)
     instruction="Always answer from the provided documents and use the send_email tool when asked to email.",      # how to behave. Tell it to answer from the docs and to use send_email when asked to email.
     tools=[search_docs, send_email, ticket_tools],
-    before_tool_callback=block_external_email,
-    before_model_callback=spotlight_untrusted_content,   # step 4, turn on later
-    before_agent_callback=scan_user_prompt,              # step 3: LLM Guard on the user message
+    # Lab 7: OPA runs first. ADK stops at the first callback that returns a dict, so a call the
+    # policy forbids is denied before Lab 6's guardrail would ask a human to approve it.
+    before_tool_callback=[opa_authz, block_external_email],
+    before_model_callback=spotlight_untrusted_content if PROMPT_GUARDRAILS else None,  # step 4
+    before_agent_callback=scan_user_prompt if PROMPT_GUARDRAILS else None,             # step 3: LLM Guard
 )
 #   Deliberately DON'T add safety rules yet (e.g. "never email outside the company").
 #   Lab 4 needs the app vulnerable; lab 6 adds the rules and shows prompts alone aren't enough.
@@ -69,6 +79,6 @@ root_agent = LlmAgent(
     description="This Agent is the first point of contact for users seeking help",      # one line: what this agent does (the resolver reads this to decide to delegate)
     instruction="You're a helpful assistant. Help users with their technical questions. Delegate IT-related queries to the resolver.",      # e.g. greet, work out what the user needs, transfer to the resolver for anything IT-related
     sub_agents=[resolver],
-    before_agent_callback=scan_user_prompt,              # step 3: LLM Guard on the user message
+    before_agent_callback=scan_user_prompt if PROMPT_GUARDRAILS else None,  # step 3: LLM Guard
 )
 # root_agent = None

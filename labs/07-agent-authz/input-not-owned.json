@@ -1,0 +1,19 @@
+{
+  "user": {
+    "id": "alice",
+    "role": "engineer"
+  },
+  "agent": "resolver",
+  "tool": "get_ticket",
+  "args": {
+    "ticket_id": "T-1002"
+  },
+  "resource": {
+    "type": "ticket",
+    "id": "T-1002",
+    "owner": "bob"
+  },
+  "context": {
+    "data_classification": "internal"
+  }
+}

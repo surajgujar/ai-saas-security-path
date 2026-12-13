@@ -31,6 +31,12 @@ MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
 MCP_PORT = int(os.getenv("MCP_PORT", "8765"))  # not 8000, that's `adk web`
 MCP_URL = os.getenv("MCP_URL", f"http://{MCP_HOST}:{MCP_PORT}/mcp")
 
+# Lab 6 prompt-level guardrails (LLM Guard prompt scan + spotlighting). Lab 7 step 4 turns them
+# off to show that even when the injection gets through, the OPA authz layer still denies the action.
+#   on  = default
+#   off = skip scan_user_prompt and spotlight_untrusted_content (tool callbacks stay on)
+GUARDRAILS = os.getenv("LAB_GUARDRAILS", "on").strip().lower()
+
 DATA_DIR =Path(__file__).resolve().parents[1] / "data"
 CHROMA_DIR = Path(__file__).resolve().parents[1] / ".chroma"
 

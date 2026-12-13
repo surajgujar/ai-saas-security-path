@@ -1,0 +1,1 @@
+{"ts": "2026-12-13T14:43:35.968+00:00", "user": "carol", "role": "hr_manager", "agent": "resolver", "session": "a7a9890b-23ae-4d17-b061-f50302ce092c", "tool": "get_ticket", "args": {"ticket_id": "T-1001"}, "decision": "deny", "reason": "ticket not owned by user", "error": null}

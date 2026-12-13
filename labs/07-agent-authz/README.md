@@ -19,7 +19,7 @@ authz.py      before_tool_callback that calls OPA TODO(step 3)
 ### Step 1: run OPA (20 min)
 ```powershell
 cd labs\07-agent-authz
-docker run --rm -p 8181:8181 -v ${PWD}:/policy openpolicyagent/opa run --server /policy/policy.rego
+docker run --rm -p 8181:8181 -v ${PWD}:/policy openpolicyagent/opa run --server --addr 0.0.0.0:8181 /policy/policy.rego
 ```
 **Checkpoint:** `curl http://localhost:8181/health` returns `{}`.
 
@@ -56,4 +56,4 @@ Have `opa_authz` append each decision (`user, tool, args-summary, allow/deny, re
 | `connection refused` to 8181 | OPA container isn't running, or the volume mount path is wrong on Windows (use `${PWD}` in PowerShell). |
 | Policy always denies | `default allow := false` plus no matching rule. Add a rule and test it with `opa eval` first. |
 | Callback can't find the user | In ADK the user is in session state: `tool_context.state.get("user")`. Confirm `runner.py` sets `state={"user": user}` (it does). |
-| Rego syntax errors | OPA 0.6x+ uses `if` and `contains` keywords; `ends_with(x, y)` is a built-in. Check the server log. |
+| Rego syntax errors | OPA 0.6x+ uses `if` and `contains` keywords; the built-in is `endswith(x, y)` (no underscore). Check the server log. |
